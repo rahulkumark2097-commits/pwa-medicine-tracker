@@ -1,6 +1,6 @@
 {
   "name": "Medicine Tracker",
-  "short_name": "Meds",
+  "short_name": "MediTracker",
   "description": "Track medicines by strips and dose slots — works offline.",
   "start_url": "index.html",
   "scope": "./",
