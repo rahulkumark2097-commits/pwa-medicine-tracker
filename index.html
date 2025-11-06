@@ -10,7 +10,7 @@
 
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Medicine Tracker — Strip Counter with Label & Button Contrast</title>
+<title>Medicine Tracker — Strips + Loose Pills (PWA)</title>
 <style>
   /* Light theme variables */
   :root{
@@ -98,6 +98,7 @@
   .med { display:flex; justify-content:space-between; gap:10px; padding:12px; border-radius:10px; align-items:center; border:1px solid var(--card-border); }
   .med.low { border-color: #f6b8b9; background: var(--lowbg); }
   .med .meta { color:var(--muted); font-size:13px; }
+  .qty-breakdown { color:var(--muted); font-size:12px; margin-top:2px; }
   .pill { background:#f3f7ff; color:var(--accent); padding:6px 8px; border-radius:999px; font-weight:600; font-size:13px; }
   .progress { display:flex; gap:8px; align-items:center; }
   .progress-bar { width:160px; height:8px; background:#eef2ff; border-radius:999px; overflow:hidden; }
@@ -208,59 +209,15 @@
   .btn-delete:hover { box-shadow: 0 6px 18px rgba(239,68,68,0.12); }
 
   /* Strip counter control (with label) */
-  .strip-control {
-    display:flex;
-    gap:8px;
-    align-items:center;
-  }
-  .strip-label {
-    font-size:12px;
-    color:var(--muted);
-    padding:4px 6px;
-    border-radius:6px;
-    background: transparent;
-    min-width:48px;
-    text-align:center;
-  }
-  .strip-counter {
-    display:inline-flex;
-    align-items:center;
-    border-radius:8px;
-    overflow:hidden;
-    border:1px solid var(--button-border);
-    background: var(--button-surface);
-    box-shadow: var(--button-shadow);
-  }
-  .strip-btn {
-    padding:6px 10px;
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    font-weight:700;
-    color: var(--accent);
-    min-width:36px;
-    display:inline-flex;
-    align-items:center;
-    justify-content:center;
-  }
+  .strip-control { display:flex; gap:8px; align-items:center; }
+  .strip-label { font-size:12px; color:var(--muted); padding:4px 6px; border-radius:6px; background: transparent; min-width:48px; text-align:center; }
+  .strip-counter { display:inline-flex; align-items:center; border-radius:8px; overflow:hidden; border:1px solid var(--button-border); background: var(--button-surface); box-shadow: var(--button-shadow); }
+  .strip-btn { padding:6px 10px; background: transparent; border: none; cursor: pointer; font-weight:700; color: var(--accent); min-width:36px; display:inline-flex; align-items:center; justify-content:center; }
   .strip-btn:active { transform: translateY(1px); }
-  .strip-count {
-    padding:6px 12px;
-    min-width:40px;
-    text-align:center;
-    background: transparent;
-    color: var(--text);
-    font-weight:700;
-    border-left:1px solid rgba(0,0,0,0.02);
-    border-right:1px solid rgba(0,0,0,0.02);
-  }
+  .strip-count { padding:6px 12px; min-width:40px; text-align:center; background: transparent; color: var(--text); font-weight:700; border-left:1px solid rgba(0,0,0,0.02); border-right:1px solid rgba(0,0,0,0.02); }
 
   /* ensure strip-counter pops on low cards */
-  .med.low .strip-counter {
-    background: var(--card); /* surface so it contrasts with pastel red */
-    border:1px solid rgba(0,0,0,0.04);
-  }
-
+  .med.low .strip-counter { background: var(--card); border:1px solid rgba(0,0,0,0.04); }
   .dark .strip-counter { background: var(--card); border:1px solid var(--card-border); }
   .dark .strip-count { color: var(--text); }
 
@@ -272,24 +229,14 @@
     .strip-count { min-width:32px; padding:6px 8px; }
     .slot-list { gap:6px; }
   }
-
 </style>
 </head>
-<script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js')
-        .then(reg => console.log('Service worker registered:', reg.scope))
-        .catch(err => console.warn('SW registration failed:', err));
-    });
-  }
-</script>
 <body>
   <div class="app" role="application">
     <header>
       <div>
         <h1>💊 Medicine Tracker</h1>
-        <div class="tiny">Strips, dose slots, labeled strip counter, and improved button contrast.</div>
+        <div class="tiny">Track by <strong>strips</strong> and optional <strong>loose pills</strong>. Dose slots, low-threshold alert, dark mode, and PWA ready.</div>
       </div>
       <div class="controls">
         <button id="addBtn" class="btn small">+ Add Medicine</button>
@@ -334,7 +281,7 @@
         <div>
           <div class="tiny">How it works</div>
           <div class="muted" style="margin-top:8px; font-size:13px;">
-            Add each medicine with strips & tablets-per-strip. The app converts to pills. Choose which daily slots apply (e.g., Breakfast, Dinner). Mark per-slot consumed — each mark subtracts one pill. Set a custom low-strip threshold per medicine (LOW when remaining strips ≤ threshold). Use the labeled strip counter to add/remove strips.
+            Add each medicine with <strong>Strips on hand</strong>, optional <strong>Loose pills</strong>, and <strong>Tablets per strip</strong>. The app converts everything to pills. Choose daily <strong>dose slots</strong> (e.g., After Breakfast, After Dinner). Mark a slot as consumed to subtract one pill. LOW badge appears when remaining <em>strips</em> (total pills ÷ strip size) ≤ your custom threshold. Use the <strong>strip counter</strong> on each card to add/remove full strips quickly.
           </div>
         </div>
       </aside>
@@ -357,12 +304,17 @@
             <input id="mStrips" type="number" min="0" step="1" required value="0">
           </div>
           <div>
-            <label class="tiny">Tablets per strip</label>
-            <input id="mStripSize" type="number" min="1" step="1" required value="10">
+            <label class="tiny">Loose pills (optional)</label>
+            <input id="mLoose" type="number" min="0" step="1" value="0">
           </div>
         </div>
 
-        <div class="field-row">
+        <div>
+          <label class="tiny">Tablets per strip</label>
+          <input id="mStripSize" type="number" min="1" step="1" required value="10">
+        </div>
+
+        <div class="field-row" style="margin-top:6px;">
           <div style="flex:1">
             <label class="tiny">Dose slots (choose one or more)</label>
             <div class="slot-list" id="slotChoices">
@@ -387,15 +339,15 @@
         </div>
       </form>
     </div>
-  </div>
-
-<script>
+  </div><script>
 (() => {
-  const STORAGE_KEY = 'vibe_meds_v3'; // keep v3
-  const DATE_KEY = 'vibe_meds_date_v3';
+  // ===== Keys (new v4 adds loose pills support) =====
+  const STORAGE_KEY = 'vibe_meds_v4';
+  const LEGACY_KEY = 'vibe_meds_v3';
+  const DATE_KEY = 'vibe_meds_date_v4';
   const THEME_KEY = 'vibe_meds_theme_v1';
 
-  // DOM refs
+  // ===== DOM refs =====
   const addBtn = document.getElementById('addBtn');
   const themeToggle = document.getElementById('themeToggle');
   const modal = document.getElementById('modal');
@@ -411,16 +363,22 @@
   // form fields
   const mName = document.getElementById('mName');
   const mStrips = document.getElementById('mStrips');
+  const mLoose = document.getElementById('mLoose');
   const mStripSize = document.getElementById('mStripSize');
   const mThreshold = document.getElementById('mThreshold');
   const slotChoices = Array.from(document.querySelectorAll('.slot-checkbox'));
 
-  let meds = []; // {id,name,strips,stripSize, qty (pills), slots:[], consumedSlots:{slotName:bool}, lowThreshold, created}
+  // Data shape (v4): { id,name, stripSize, qty, slots:[], consumedSlots:{}, lowThreshold, created }
+  // Notes:
+  //  - qty is the single source of truth for inventory (total pills).
+  //  - Displayed full strips / loose pills are derived: full = floor(qty/stripSize), loose = qty % stripSize.
+  //  - We keep a `strips` field for UI counter convenience, but always recompute from qty when rendering.
+  let meds = [];
   let editingId = null;
 
-  // utils
+  // ===== utils =====
   function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
-  function todayKey(){ return new Date().toISOString().slice(0,10); } // YYYY-MM-DD
+  function todayKey(){ return new Date().toISOString().slice(0,10); }
 
   function save(){
     localStorage.setItem(STORAGE_KEY, JSON.stringify(meds));
@@ -429,15 +387,49 @@
   function load(){
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      meds = raw ? JSON.parse(raw) : [];
+      if (raw) { meds = JSON.parse(raw) || []; return; }
+      // migrate from legacy v3 if present
+      const legacy = localStorage.getItem(LEGACY_KEY);
+      if (legacy) {
+        const arr = JSON.parse(legacy) || [];
+        meds = arr.map(o => migrateV3toV4(o));
+        save();
+      } else {
+        meds = [];
+      }
     } catch(e){ meds = []; }
   }
 
-  // theme
+  function migrateV3toV4(o){
+    const stripSize = Math.max(1, Math.floor(Number(o.stripSize || 10)));
+    let qty = 0;
+    if (typeof o.qty === 'number') qty = Math.max(0, Math.floor(o.qty));
+    else {
+      const strips = Math.max(0, Math.floor(Number(o.strips || 0)));
+      qty = strips * stripSize;
+    }
+    const full = Math.floor(qty / stripSize);
+    const loose = qty % stripSize;
+    return {
+      id: o.id || uid(),
+      name: o.name || 'Unnamed',
+      stripSize,
+      qty, // authoritative
+      // keep `strips` field for UI counter (derived now)
+      strips: full,
+      // store loose for edit convenience
+      loosePills: loose,
+      slots: Array.isArray(o.slots) && o.slots.length ? o.slots : ['After Breakfast'],
+      consumedSlots: o.consumedSlots || {},
+      lowThreshold: (typeof o.lowThreshold === 'number') ? o.lowThreshold : 1,
+      created: o.created || Date.now()
+    };
+  }
+
+  // ===== theme =====
   function loadTheme(){
     const t = localStorage.getItem(THEME_KEY) || 'light';
-    if (t === 'dark') document.documentElement.classList.add('dark');
-    else document.documentElement.classList.remove('dark');
+    document.documentElement.classList.toggle('dark', t === 'dark');
   }
   function toggleTheme(){
     const isDark = document.documentElement.classList.toggle('dark');
@@ -445,85 +437,69 @@
   }
   themeToggle.addEventListener('click', toggleTheme);
 
-  // migration helper: try to import v2 data if present
-  function migrateIfNeeded(){
-    const rawV2 = localStorage.getItem('vibe_meds_v2');
-    if (rawV2 && !localStorage.getItem(STORAGE_KEY)){
-      try {
-        const old = JSON.parse(rawV2);
-        if (Array.isArray(old)){
-          old.forEach(o=>{
-            meds.push({
-              id: o.id || uid(),
-              name: o.name || 'Unnamed',
-              strips: Number(o.strips || Math.floor((o.qty||0) / (o.stripSize || 10))),
-              stripSize: Number(o.stripSize || 10),
-              qty: Math.max(0, Math.floor(o.qty || (Number(o.strips||0) * Number(o.stripSize||10)))),
-              slots: Array.isArray(o.slots) && o.slots.length ? o.slots : ['After Breakfast'],
-              consumedSlots: o.consumedSlots || {},
-              lowThreshold: (typeof o.lowThreshold === 'number') ? o.lowThreshold : 1,
-              created: o.created || Date.now()
-            });
-          });
-          save();
-        }
-      } catch(e){}
-    }
-  }
-
-  // reset consumed counters if date changed
+  // ===== daily reset =====
   function ensureDailyReset(){
     const lastDate = localStorage.getItem(DATE_KEY);
     const today = todayKey();
     if (lastDate !== today){
       meds.forEach(m => {
-        if (m.consumedSlots){
-          for (const s of Object.keys(m.consumedSlots)) m.consumedSlots[s] = false;
-        } else {
-          m.consumedSlots = (m.slots || []).reduce((acc,slot)=>{ acc[slot]=false; return acc; }, {});
-        }
+        if (!m.consumedSlots) m.consumedSlots = {};
+        for (const s of Object.keys(m.consumedSlots)) m.consumedSlots[s] = false;
       });
       localStorage.setItem(DATE_KEY, today);
       save();
     }
   }
 
-  // calculations
-  function recalcQtyFromStrips(m){
-    m.qty = Math.max(0, Math.floor(Number(m.strips || 0) * Number(m.stripSize || 1)));
-  }
-  function stripsLeft(m){
-    if (!m.stripSize || m.stripSize <= 0) return null;
-    return (m.qty / m.stripSize);
-  }
+  // ===== helpers =====
   function estDaysLeft(m){
     const dosesPerDay = (m.slots && m.slots.length) ? m.slots.length : 1;
     if (!dosesPerDay) return Infinity;
-    return Math.floor(m.qty / dosesPerDay);
+    return Math.floor((Number(m.qty)||0) / dosesPerDay);
   }
+  function stripsLeft(m){
+    const size = Math.max(1, Number(m.stripSize)||1);
+    return (Number(m.qty)||0) / size;
+  }
+  function breakdown(m){
+    const size = Math.max(1, Number(m.stripSize)||1);
+    const full = Math.floor((Number(m.qty)||0) / size);
+    const loose = (Number(m.qty)||0) % size;
+    return { full, loose };
+  }
+  function escapeHtml(s){ return (s||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+  function findById(id){ return meds.find(m => m.id === id); }
 
-  // render
+  // ===== render =====
   function render(){
     medListEl.innerHTML = '';
-    if (!meds.length){ emptyState.style.display = 'block'; } else { emptyState.style.display = 'none'; }
+    emptyState.style.display = meds.length ? 'none' : 'block';
 
     meds.sort((a,b)=> a.name.localeCompare(b.name));
     meds.forEach(m => {
-      const card = document.createElement('div');
+      const { full, loose } = breakdown(m);
+      // keep UI counter in sync
+      m.strips = full;
       const sLeft = stripsLeft(m);
       const low = (sLeft !== null) && (sLeft <= (typeof m.lowThreshold === 'number' ? m.lowThreshold : 1));
+
+      const card = document.createElement('div');
       card.className = 'med' + (low ? ' low' : '');
-      const left = document.createElement('div'); left.style.flex = '1';
+
+      const left = document.createElement('div');
+      left.style.flex = '1';
       left.innerHTML = `
         <div style="display:flex;align-items:center;gap:10px;">
           <div style="min-width:8px;"></div>
           <div>
             <div style="font-weight:700">${escapeHtml(m.name)} ${low?'<span class="low-badge">LOW</span>':''}</div>
-            <div class="meta">Slots: ${m.slots.join(', ')} • Remaining: <strong>${m.qty}</strong> pills • ${ (sLeft!==null) ? (sLeft.toFixed(2) + ' strips') : '' }</div>
+            <div class="meta">Slots: ${m.slots.join(', ')} • Remaining: <strong>${m.qty}</strong> pills • ${sLeft.toFixed(2)} strips</div>
+            <div class="qty-breakdown">(${full} full + ${loose} loose)</div>
             <div class="meta">Est ${estDaysLeft(m)} day(s) left • Threshold: ${m.lowThreshold} strip(s)</div>
           </div>
         </div>
       `;
+
       const right = document.createElement('div');
       right.style.display = 'flex'; right.style.flexDirection = 'column'; right.style.alignItems = 'flex-end'; right.style.gap='8px';
 
@@ -540,7 +516,6 @@
         btn.setAttribute('aria-pressed', consumed ? 'true' : 'false');
         slotWrap.appendChild(btn);
       });
-
       right.appendChild(slotWrap);
 
       // actions row (strip counter + edit + delete)
@@ -556,28 +531,22 @@
 
       const stripCounter = document.createElement('div');
       stripCounter.className = 'strip-counter';
-      // decrement button
+
       const dec = document.createElement('button');
       dec.className = 'strip-btn';
       dec.setAttribute('aria-label', 'Remove strip');
       dec.textContent = '−';
-      dec.onclick = (ev) => {
-        ev.stopPropagation();
-        decrementStrip(m.id);
-      };
-      // count display
+      dec.onclick = (ev) => { ev.stopPropagation(); decrementStrip(m.id); };
+
       const cnt = document.createElement('div');
       cnt.className = 'strip-count';
-      cnt.textContent = (Number(m.strips) || 0);
-      // increment button
+      cnt.textContent = String(full);
+
       const inc = document.createElement('button');
       inc.className = 'strip-btn';
       inc.setAttribute('aria-label', 'Add strip');
       inc.textContent = '+';
-      inc.onclick = (ev) => {
-        ev.stopPropagation();
-        incrementStrip(m.id);
-      };
+      inc.onclick = (ev) => { ev.stopPropagation(); incrementStrip(m.id); };
 
       stripCounter.appendChild(dec);
       stripCounter.appendChild(cnt);
@@ -586,7 +555,6 @@
       stripControlWrap.appendChild(stripLabel);
       stripControlWrap.appendChild(stripCounter);
 
-      // edit/delete
       const editBtn = document.createElement('button'); editBtn.className='btn-edit'; editBtn.textContent='Edit';
       const delBtn = document.createElement('button'); delBtn.className='btn-delete'; delBtn.textContent='Delete';
 
@@ -604,21 +572,17 @@
 
     // totals
     totalMedsEl.textContent = meds.length;
-    totalPillsEl.textContent = meds.reduce((s,m)=>s + (Number(m.qty)||0), 0);
+    totalPillsEl.textContent = meds.reduce((s,m)=> s + (Number(m.qty)||0), 0);
   }
 
-  // helper
-  function findById(id){ return meds.find(m => m.id === id); }
-  function escapeHtml(s){ return (s||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
-
-  // toggle a slot (mark consumed or undo)
+  // ===== interactions =====
   function toggleSlot(id, slot){
     const m = findById(id); if (!m) return;
     m.consumedSlots = m.consumedSlots || {};
     const was = !!m.consumedSlots[slot];
     if (!was){
-      if (m.qty <= 0){
-        alert('No pills left for this medicine. Update strips/quantity before consuming.');
+      if ((Number(m.qty)||0) <= 0){
+        alert('No pills left for this medicine. Update quantity before consuming.');
         return;
       }
       m.consumedSlots[slot] = true;
@@ -630,32 +594,37 @@
     save(); render();
   }
 
-  // increment/decrement strips via counter
   function incrementStrip(id){
     const m = findById(id); if(!m) return;
-    m.strips = (Number(m.strips) || 0) + 1;
-    m.qty = Math.max(0, Number(m.qty || 0) + Number(m.stripSize || 0));
+    const size = Math.max(1, Number(m.stripSize)||1);
+    m.qty = Math.max(0, Number(m.qty||0) + size);
+    // sync strips counter
+    m.strips = Math.floor(m.qty / size);
     save(); render();
   }
   function decrementStrip(id){
     const m = findById(id); if(!m) return;
-    const current = Number(m.strips) || 0;
-    if (current <= 0) return;
-    // decrement strips and reduce pills by stripSize (never below 0)
-    m.strips = Math.max(0, current - 1);
-    m.qty = Math.max(0, Number(m.qty || 0) - Number(m.stripSize || 0));
+    const size = Math.max(1, Number(m.stripSize)||1);
+    const full = Math.floor((Number(m.qty)||0) / size);
+    if (full <= 0) return; // nothing to remove
+    m.qty = Math.max(0, Number(m.qty||0) - size);
+    m.strips = Math.floor(m.qty / size);
     save(); render();
   }
 
-  // open edit
   function openEdit(id){
     const m = findById(id); if(!m) return;
     editingId = id;
+    const size = Math.max(1, Number(m.stripSize)||1);
+    const full = Math.floor((Number(m.qty)||0) / size);
+    const loose = (Number(m.qty)||0) % size;
+
     mName.value = m.name;
-    mStrips.value = Math.floor(m.strips || Math.floor((m.qty||0) / (m.stripSize || 10)));
-    mStripSize.value = m.stripSize || 10;
+    mStrips.value = full;               // derived
+    mLoose.value = loose;               // derived
+    mStripSize.value = size;
     mThreshold.value = (typeof m.lowThreshold === 'number') ? m.lowThreshold : 1;
-    // set slot checkboxes
+
     const sel = new Set(m.slots || []);
     slotChoices.forEach(cb => cb.checked = sel.has(cb.value));
     showModal('Edit Medicine');
@@ -667,7 +636,7 @@
     save(); render();
   }
 
-  // modal
+  // ===== modal =====
   function showModal(title = 'Add Medicine'){
     document.getElementById('modalTitle').textContent = title;
     modal.style.display = 'flex';
@@ -681,39 +650,41 @@
     mThreshold.value = 1;
   }
 
-  // add or save from form
   medForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const name = mName.value.trim();
     const strips = Math.max(0, Math.floor(Number(mStrips.value) || 0));
+    const loose = Math.max(0, Math.floor(Number(mLoose.value) || 0));
     const stripSize = Math.max(1, Math.floor(Number(mStripSize.value) || 1));
     const threshold = Math.max(0, Math.floor(Number(mThreshold.value) || 1));
     const selectedSlots = slotChoices.filter(cb => cb.checked).map(cb => cb.value);
+
     if (!name) { alert('Name required'); return; }
     if (!selectedSlots.length){ alert('Select at least one slot'); return; }
+
+    const qty = Math.max(0, strips * stripSize + loose);
 
     if (editingId){
       const m = findById(editingId);
       if (m){
         m.name = name;
-        m.strips = strips;
         m.stripSize = stripSize;
+        m.qty = qty;                     // authoritative total pills
+        m.strips = Math.floor(qty / stripSize);
+        m.loosePills = qty % stripSize;  // store for edit convenience
         m.lowThreshold = threshold;
-        // recalc qty from strips (user expects this)
-        m.qty = Math.max(0, Math.floor(strips * stripSize));
         m.slots = selectedSlots;
         // normalize consumedSlots to new slot set
-        const newConsumed = {};
-        selectedSlots.forEach(s => newConsumed[s] = !!(m.consumedSlots && m.consumedSlots[s]));
-        m.consumedSlots = newConsumed;
+        const nc = {}; selectedSlots.forEach(s => nc[s] = !!(m.consumedSlots && m.consumedSlots[s])); m.consumedSlots = nc;
       }
     } else {
       const newMed = {
         id: uid(),
         name,
-        strips,
         stripSize,
-        qty: Math.max(0, Math.floor(strips * stripSize)),
+        qty,
+        strips: Math.floor(qty / stripSize),
+        loosePills: qty % stripSize,
         slots: selectedSlots,
         consumedSlots: selectedSlots.reduce((acc,s)=>{ acc[s]=false; return acc; }, {}),
         lowThreshold: threshold,
@@ -726,35 +697,29 @@
 
   cancelModal.addEventListener('click', () => { closeModal(); });
 
-  // add new
   addBtn.addEventListener('click', ()=>{
     editingId = null;
     medForm.reset();
-    mStrips.value = 0; mStripSize.value = 10; mThreshold.value = 1;
+    mStrips.value = 0; mLoose.value = 0; mStripSize.value = 10; mThreshold.value = 1;
     slotChoices.forEach(cb => cb.checked = false);
     slotChoices.forEach(cb => { if (cb.value === 'After Breakfast' || cb.value === 'After Dinner') cb.checked = true; });
     showModal('Add Medicine');
   });
 
-  // reset today (text updated)
   resetTodayBtn.addEventListener('click', ()=>{
     if (!confirm("Reset all today's consumption marks to 0?")) return;
-    meds.forEach(m => {
-      if (m.consumedSlots) for (const s of Object.keys(m.consumedSlots)) m.consumedSlots[s] = false;
-    });
+    meds.forEach(m => { if (!m.consumedSlots) m.consumedSlots = {}; for (const s of Object.keys(m.consumedSlots)) m.consumedSlots[s] = false; });
     save(); render();
   });
 
-  // clear all
   clearAllBtn.addEventListener('click', ()=>{
     if (!confirm('Delete ALL medicines and data?')) return;
     meds = []; save(); render();
   });
 
-  // init
+  // ===== init =====
   loadTheme();
   load();
-  migrateIfNeeded();
   ensureDailyReset();
   render();
 
@@ -765,7 +730,14 @@
   // store date on unload
   window.addEventListener('beforeunload', () => { localStorage.setItem(DATE_KEY, todayKey()); });
 
+  // Register service worker for PWA (kept here so it's present even if HEAD link is edited later)
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js')
+        .then(reg => console.log('Service worker registered:', reg.scope))
+        .catch(err => console.warn('SW registration failed:', err));
+    });
+  }
 })();
-</script>
-</body>
+</script></body>
 </html>
