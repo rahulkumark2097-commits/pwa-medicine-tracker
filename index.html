@@ -280,8 +280,8 @@
 
         <div>
           <div class="tiny">How it works</div>
-          <div class="muted" style="margin-top:8px; font-size:13px;">
-            Add each medicine with <strong>Strips on hand</strong>, optional <strong>Loose pills</strong>, and <strong>Tablets per strip</strong>. The app converts everything to pills. Choose daily <strong>dose slots</strong> (e.g., After Breakfast, After Dinner). Mark a slot as consumed to subtract one pill. LOW badge appears when remaining <em>strips</em> (total pills ÷ strip size) ≤ your custom threshold. Use the <strong>strip counter</strong> on each card to add/remove full strips quickly.
+            <div class="muted" style="margin-top:8px; font-size:13px;">
+            Add each medicine with <strong>Strips on hand</strong>, optional <strong>Loose pills</strong>, and <strong>Tablets per strip</strong>. The app converts everything to pills. Choose daily <strong>dose slots</strong> (e.g., Before Breakfast, After Breakfast, Before Lunch, After Lunch, Before Dinner, After Dinner, Before Sleep). Mark a slot as consumed to subtract one pill. LOW badge appears when remaining <em>strips</em> (total pills ÷ strip size) ≤ your custom threshold. Use the <strong>strip counter</strong> on each card to add/remove full strips quickly.
           </div>
         </div>
       </aside>
@@ -318,8 +318,11 @@
           <div style="flex:1">
             <label class="tiny">Dose slots (choose one or more)</label>
             <div class="slot-list" id="slotChoices">
+              <label class="slot"><input class="slot-checkbox" type="checkbox" value="Before Breakfast"> Before Breakfast</label>
               <label class="slot"><input class="slot-checkbox" type="checkbox" value="After Breakfast"> After Breakfast</label>
+              <label class="slot"><input class="slot-checkbox" type="checkbox" value="Before Lunch"> Before Lunch</label>
               <label class="slot"><input class="slot-checkbox" type="checkbox" value="After Lunch"> After Lunch</label>
+              <label class="slot"><input class="slot-checkbox" type="checkbox" value="Before Dinner"> Before Dinner</label>
               <label class="slot"><input class="slot-checkbox" type="checkbox" value="After Dinner"> After Dinner</label>
               <label class="slot"><input class="slot-checkbox" type="checkbox" value="Before Sleep"> Before Sleep</label>
             </div>
