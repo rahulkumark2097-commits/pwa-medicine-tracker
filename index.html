@@ -1,0 +1,771 @@
+<!doctype html>
+<html lang="en">
+<head>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2563eb">
+
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Medicine Tracker — Strip Counter with Label & Button Contrast</title>
+<style>
+  /* Light theme variables */
+  :root{
+    --bg:#f6f7fb;
+    --card:#ffffff;
+    --accent:#2563eb;
+    --muted:#6b7280;
+    --ok:#10b981;
+    --danger:#ef4444;
+    --lowbg:#fff1f2;   /* pastel red (light) */
+    --glass: rgba(255,255,255,0.7);
+    --hover-outline: rgba(37,99,235,0.16);
+    --text:#0f172a;
+    --muted-2:#475569;
+    --card-border:#e6e9ef;
+    --slot-bg: #ffffff;
+    --slot-border:#e6e9ef;
+    --slot-hover-outline: rgba(37,99,235,0.16);
+
+    /* button visibility vars */
+    --button-border: rgba(2,6,23,0.06);
+    --button-shadow: 0 4px 14px rgba(2,6,23,0.04);
+    --button-surface: #ffffff;
+  }
+
+  /* Dark theme overrides */
+  .dark {
+    --bg: #0b1220;
+    --card: #071025;
+    --accent: #4ea8ff;
+    --muted: #9aa7bb;
+    --ok: #10b981;
+    --danger: #ff6b6b;
+    --lowbg: #3a1112; /* deep pastel-red-ish for dark */
+    --glass: rgba(255,255,255,0.03);
+    --hover-outline: rgba(78,168,255,0.12);
+    --text: #e6f0ff;
+    --muted-2:#98a7bb;
+    --card-border: rgba(255,255,255,0.04);
+    --slot-bg: #071025;
+    --slot-border: rgba(255,255,255,0.06);
+    --slot-hover-outline: rgba(78,168,255,0.12);
+
+    --button-border: rgba(255,255,255,0.04);
+    --button-shadow: 0 6px 18px rgba(14,24,39,0.16);
+    --button-surface: var(--card);
+  }
+
+  *{box-sizing:border-box}
+  body{
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background: linear-gradient(180deg,var(--bg), #fff);
+    margin:0; padding:24px; display:flex; justify-content:center;
+    color: var(--text);
+  }
+
+  .app { width:980px; max-width:96%; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; }
+  header h1 { margin:0; font-size:20px; letter-spacing:-0.3px; display:flex; align-items:center; gap:8px; }
+  .controls { display:flex; gap:8px; align-items:center; }
+  .btn {
+    background:var(--accent); color:white; border:1px solid var(--button-border); padding:8px 12px; border-radius:10px; cursor:pointer; font-weight:600;
+    box-shadow: var(--button-shadow);
+  }
+  .btn.ghost { background:transparent; color:var(--accent); border:1px solid rgba(37,99,235,0.12); }
+  .btn.small { padding:6px 8px; font-size:13px; border-radius:8px; }
+  main { display:grid; grid-template-columns: 1fr 360px; gap:16px; }
+  @media (max-width:900px){ main { grid-template-columns: 1fr; } .right { order:2 } }
+
+  .left, .right {
+    background:var(--card);
+    border-radius:12px;
+    padding:14px;
+    box-shadow: 0 8px 30px rgba(2,6,23,0.06);
+    border:1px solid var(--card-border);
+  }
+
+  form { display:grid; gap:8px; }
+  input[type="text"], input[type="number"], select {
+    width:100%; padding:10px 12px; border-radius:8px; border:1px solid var(--card-border); font-size:14px;
+    background: transparent; color: var(--text);
+  }
+
+  .med-list { margin-top:12px; display:grid; gap:10px; }
+  .med { display:flex; justify-content:space-between; gap:10px; padding:12px; border-radius:10px; align-items:center; border:1px solid var(--card-border); }
+  .med.low { border-color: #f6b8b9; background: var(--lowbg); }
+  .med .meta { color:var(--muted); font-size:13px; }
+  .pill { background:#f3f7ff; color:var(--accent); padding:6px 8px; border-radius:999px; font-weight:600; font-size:13px; }
+  .progress { display:flex; gap:8px; align-items:center; }
+  .progress-bar { width:160px; height:8px; background:#eef2ff; border-radius:999px; overflow:hidden; }
+  .progress-fill { height:100%; background:var(--accent); transition:width .25s ease; }
+  .small-actions { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  .muted { color:var(--muted); font-size:13px; }
+  .danger { background:var(--danger); }
+  .ok { background:var(--ok); }
+  .center { text-align:center; }
+  .empty { padding:28px; text-align:center; color:var(--muted); }
+  footer { margin-top:12px; text-align:center; color:var(--muted); font-size:13px; }
+
+  /* modal */
+  .modal-backdrop { position:fixed; inset:0; background:rgba(2,6,23,0.35); display:none; align-items:center; justify-content:center; z-index:40; }
+  .modal { width:640px; max-width:94%; background:var(--card); padding:14px; border-radius:12px; box-shadow:0 20px 50px rgba(2,6,23,0.2); border:1px solid var(--card-border); }
+  .row { display:flex; gap:12px; align-items:center; }
+  .spaced { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .tiny { font-size:12px; color:var(--muted); }
+  .stat { font-weight:700; font-size:16px; }
+
+  /* slot buttons */
+  .slot-btn {
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--button-border);
+    background: var(--button-surface);
+    color: var(--accent);
+    box-shadow: var(--button-shadow);
+    cursor: pointer;
+    font-size: 13px;
+    transition: transform .08s ease, box-shadow .12s ease, background .12s ease, border-color .12s ease;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+
+  .slot-btn:hover {
+    box-shadow: 0 6px 18px rgba(37,99,235,0.06);
+    border-color: rgba(37,99,235,0.18);
+    outline: 3px solid var(--slot-hover-outline);
+    outline-offset: 3px;
+  }
+
+  .slot-btn:focus-visible {
+    outline: 3px solid rgba(37,99,235,0.28);
+    outline-offset: 3px;
+    box-shadow: 0 8px 24px rgba(37,99,235,0.06);
+  }
+
+  .slot-btn:active { transform: translateY(1px); }
+
+  .slot-btn.consumed {
+    background: var(--ok);
+    color: #fff;
+    border-color: rgba(16,185,129,0.2);
+    box-shadow: 0 6px 18px rgba(16,185,129,0.06);
+  }
+
+  label.slot {
+    display:inline-flex; gap:8px; align-items:center; background: var(--button-surface); padding:6px 8px; border-radius:8px; border:1px solid var(--button-border); cursor:pointer; color: var(--accent); box-shadow: var(--button-shadow);
+  }
+
+  .med.low .slot-btn,
+  .med.low label.slot {
+    background: var(--button-surface);
+    color: var(--accent);
+    border-color: #f0e6df;
+  }
+
+  .med.low .slot-btn.consumed {
+    background: var(--ok) !important;
+    color: #fff !important;
+    border-color: rgba(16,185,129,0.2) !important;
+    box-shadow: 0 6px 18px rgba(16,185,129,0.08) !important;
+  }
+
+  .slot-list { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:6px; }
+
+  /* Low badge (red pill) */
+  .low-badge {
+    display:inline-block;
+    background: var(--danger);
+    color: white;
+    padding:4px 8px;
+    border-radius:999px;
+    font-weight:700;
+    font-size:12px;
+    margin-left:8px;
+    vertical-align:middle;
+    box-shadow: var(--button-shadow);
+  }
+
+  /* Edit (blue) and Delete (red) button styles */
+  .btn-edit {
+    background: var(--button-surface);
+    color: var(--accent);
+    border:1px solid var(--button-border);
+    padding:6px 8px; border-radius:8px; cursor:pointer;
+    box-shadow: var(--button-shadow);
+  }
+  .btn-edit:hover { box-shadow: 0 6px 18px rgba(37,99,235,0.06); }
+
+  .btn-delete {
+    background: var(--danger);
+    color: #fff;
+    border: 1px solid rgba(239,68,68,0.08);
+    padding:6px 8px; border-radius:8px; cursor:pointer;
+    box-shadow: var(--button-shadow);
+  }
+  .btn-delete:hover { box-shadow: 0 6px 18px rgba(239,68,68,0.12); }
+
+  /* Strip counter control (with label) */
+  .strip-control {
+    display:flex;
+    gap:8px;
+    align-items:center;
+  }
+  .strip-label {
+    font-size:12px;
+    color:var(--muted);
+    padding:4px 6px;
+    border-radius:6px;
+    background: transparent;
+    min-width:48px;
+    text-align:center;
+  }
+  .strip-counter {
+    display:inline-flex;
+    align-items:center;
+    border-radius:8px;
+    overflow:hidden;
+    border:1px solid var(--button-border);
+    background: var(--button-surface);
+    box-shadow: var(--button-shadow);
+  }
+  .strip-btn {
+    padding:6px 10px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    font-weight:700;
+    color: var(--accent);
+    min-width:36px;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .strip-btn:active { transform: translateY(1px); }
+  .strip-count {
+    padding:6px 12px;
+    min-width:40px;
+    text-align:center;
+    background: transparent;
+    color: var(--text);
+    font-weight:700;
+    border-left:1px solid rgba(0,0,0,0.02);
+    border-right:1px solid rgba(0,0,0,0.02);
+  }
+
+  /* ensure strip-counter pops on low cards */
+  .med.low .strip-counter {
+    background: var(--card); /* surface so it contrasts with pastel red */
+    border:1px solid rgba(0,0,0,0.04);
+  }
+
+  .dark .strip-counter { background: var(--card); border:1px solid var(--card-border); }
+  .dark .strip-count { color: var(--text); }
+
+  .field-row { display:flex; gap:8px; align-items:center; }
+  .hint { font-size:12px; color:var(--muted); }
+
+  /* small responsive tweaks */
+  @media (max-width:640px){
+    .strip-count { min-width:32px; padding:6px 8px; }
+    .slot-list { gap:6px; }
+  }
+
+</style>
+</head>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js')
+        .then(reg => console.log('Service worker registered:', reg.scope))
+        .catch(err => console.warn('SW registration failed:', err));
+    });
+  }
+</script>
+<body>
+  <div class="app" role="application">
+    <header>
+      <div>
+        <h1>💊 Medicine Tracker</h1>
+        <div class="tiny">Strips, dose slots, labeled strip counter, and improved button contrast.</div>
+      </div>
+      <div class="controls">
+        <button id="addBtn" class="btn small">+ Add Medicine</button>
+        <button id="themeToggle" class="btn small ghost">Toggle Dark</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- Left: list -->
+      <section class="left" aria-labelledby="medsHeading">
+        <h2 id="medsHeading" style="font-size:16px;margin:0 0 8px 0;">Your Medicines</h2>
+        <div id="listWrap">
+          <div class="empty" id="emptyState">No medicines yet — click “Add Medicine” to begin.</div>
+          <div class="med-list" id="medList" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <!-- Right: add / details panel -->
+      <aside class="right" id="rightPanel">
+        <h3 style="margin:0 0 10px 0;">Quick Actions</h3>
+
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div class="row spaced">
+            <div>
+              <div class="tiny">Total medicines</div>
+              <div class="stat" id="totalMeds">0</div>
+            </div>
+            <div>
+              <div class="tiny">Total pills</div>
+              <div class="stat" id="totalPills">0</div>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;">
+            <button id="resetToday" class="btn small ghost">Reset Today's Consumption</button>
+            <button id="clearAll" class="btn-delete small">Clear All</button>
+          </div>
+        </div>
+
+        <hr style="margin:12px 0; border:none; height:1px; background:var(--card-border);">
+
+        <div>
+          <div class="tiny">How it works</div>
+          <div class="muted" style="margin-top:8px; font-size:13px;">
+            Add each medicine with strips & tablets-per-strip. The app converts to pills. Choose which daily slots apply (e.g., Breakfast, Dinner). Mark per-slot consumed — each mark subtracts one pill. Set a custom low-strip threshold per medicine (LOW when remaining strips ≤ threshold). Use the labeled strip counter to add/remove strips.
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <footer>Made with vibe coding ✨ — local only. Theme and data persisted locally.</footer>
+  </div>
+
+  <!-- Modal for add/edit -->
+  <div class="modal-backdrop" id="modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h3 id="modalTitle">Add Medicine</h3>
+      <form id="medForm" style="margin-top:8px;">
+        <label class="tiny">Medicine name</label>
+        <input id="mName" type="text" required placeholder="e.g., Vitamin D">
+
+        <div style="display:grid;grid-template-columns:1fr 1fr; gap:8px;">
+          <div>
+            <label class="tiny">Strips on hand</label>
+            <input id="mStrips" type="number" min="0" step="1" required value="0">
+          </div>
+          <div>
+            <label class="tiny">Tablets per strip</label>
+            <input id="mStripSize" type="number" min="1" step="1" required value="10">
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div style="flex:1">
+            <label class="tiny">Dose slots (choose one or more)</label>
+            <div class="slot-list" id="slotChoices">
+              <label class="slot"><input class="slot-checkbox" type="checkbox" value="After Breakfast"> After Breakfast</label>
+              <label class="slot"><input class="slot-checkbox" type="checkbox" value="After Lunch"> After Lunch</label>
+              <label class="slot"><input class="slot-checkbox" type="checkbox" value="After Dinner"> After Dinner</label>
+              <label class="slot"><input class="slot-checkbox" type="checkbox" value="Before Sleep"> Before Sleep</label>
+            </div>
+            <div class="tiny hint">The number of selected slots = doses per day.</div>
+          </div>
+
+          <div style="width:160px;">
+            <label class="tiny">Low threshold (strips)</label>
+            <input id="mThreshold" type="number" min="0" step="1" value="1">
+            <div class="tiny hint">Show LOW when remaining strips ≤ this value.</div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end;">
+          <button type="button" id="cancelModal" class="btn small ghost">Cancel</button>
+          <button type="submit" class="btn small">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const STORAGE_KEY = 'vibe_meds_v3'; // keep v3
+  const DATE_KEY = 'vibe_meds_date_v3';
+  const THEME_KEY = 'vibe_meds_theme_v1';
+
+  // DOM refs
+  const addBtn = document.getElementById('addBtn');
+  const themeToggle = document.getElementById('themeToggle');
+  const modal = document.getElementById('modal');
+  const medForm = document.getElementById('medForm');
+  const cancelModal = document.getElementById('cancelModal');
+  const medListEl = document.getElementById('medList');
+  const emptyState = document.getElementById('emptyState');
+  const totalMedsEl = document.getElementById('totalMeds');
+  const totalPillsEl = document.getElementById('totalPills');
+  const resetTodayBtn = document.getElementById('resetToday');
+  const clearAllBtn = document.getElementById('clearAll');
+
+  // form fields
+  const mName = document.getElementById('mName');
+  const mStrips = document.getElementById('mStrips');
+  const mStripSize = document.getElementById('mStripSize');
+  const mThreshold = document.getElementById('mThreshold');
+  const slotChoices = Array.from(document.querySelectorAll('.slot-checkbox'));
+
+  let meds = []; // {id,name,strips,stripSize, qty (pills), slots:[], consumedSlots:{slotName:bool}, lowThreshold, created}
+  let editingId = null;
+
+  // utils
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+  function todayKey(){ return new Date().toISOString().slice(0,10); } // YYYY-MM-DD
+
+  function save(){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(meds));
+    localStorage.setItem(DATE_KEY, todayKey());
+  }
+  function load(){
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      meds = raw ? JSON.parse(raw) : [];
+    } catch(e){ meds = []; }
+  }
+
+  // theme
+  function loadTheme(){
+    const t = localStorage.getItem(THEME_KEY) || 'light';
+    if (t === 'dark') document.documentElement.classList.add('dark');
+    else document.documentElement.classList.remove('dark');
+  }
+  function toggleTheme(){
+    const isDark = document.documentElement.classList.toggle('dark');
+    localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+  }
+  themeToggle.addEventListener('click', toggleTheme);
+
+  // migration helper: try to import v2 data if present
+  function migrateIfNeeded(){
+    const rawV2 = localStorage.getItem('vibe_meds_v2');
+    if (rawV2 && !localStorage.getItem(STORAGE_KEY)){
+      try {
+        const old = JSON.parse(rawV2);
+        if (Array.isArray(old)){
+          old.forEach(o=>{
+            meds.push({
+              id: o.id || uid(),
+              name: o.name || 'Unnamed',
+              strips: Number(o.strips || Math.floor((o.qty||0) / (o.stripSize || 10))),
+              stripSize: Number(o.stripSize || 10),
+              qty: Math.max(0, Math.floor(o.qty || (Number(o.strips||0) * Number(o.stripSize||10)))),
+              slots: Array.isArray(o.slots) && o.slots.length ? o.slots : ['After Breakfast'],
+              consumedSlots: o.consumedSlots || {},
+              lowThreshold: (typeof o.lowThreshold === 'number') ? o.lowThreshold : 1,
+              created: o.created || Date.now()
+            });
+          });
+          save();
+        }
+      } catch(e){}
+    }
+  }
+
+  // reset consumed counters if date changed
+  function ensureDailyReset(){
+    const lastDate = localStorage.getItem(DATE_KEY);
+    const today = todayKey();
+    if (lastDate !== today){
+      meds.forEach(m => {
+        if (m.consumedSlots){
+          for (const s of Object.keys(m.consumedSlots)) m.consumedSlots[s] = false;
+        } else {
+          m.consumedSlots = (m.slots || []).reduce((acc,slot)=>{ acc[slot]=false; return acc; }, {});
+        }
+      });
+      localStorage.setItem(DATE_KEY, today);
+      save();
+    }
+  }
+
+  // calculations
+  function recalcQtyFromStrips(m){
+    m.qty = Math.max(0, Math.floor(Number(m.strips || 0) * Number(m.stripSize || 1)));
+  }
+  function stripsLeft(m){
+    if (!m.stripSize || m.stripSize <= 0) return null;
+    return (m.qty / m.stripSize);
+  }
+  function estDaysLeft(m){
+    const dosesPerDay = (m.slots && m.slots.length) ? m.slots.length : 1;
+    if (!dosesPerDay) return Infinity;
+    return Math.floor(m.qty / dosesPerDay);
+  }
+
+  // render
+  function render(){
+    medListEl.innerHTML = '';
+    if (!meds.length){ emptyState.style.display = 'block'; } else { emptyState.style.display = 'none'; }
+
+    meds.sort((a,b)=> a.name.localeCompare(b.name));
+    meds.forEach(m => {
+      const card = document.createElement('div');
+      const sLeft = stripsLeft(m);
+      const low = (sLeft !== null) && (sLeft <= (typeof m.lowThreshold === 'number' ? m.lowThreshold : 1));
+      card.className = 'med' + (low ? ' low' : '');
+      const left = document.createElement('div'); left.style.flex = '1';
+      left.innerHTML = `
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="min-width:8px;"></div>
+          <div>
+            <div style="font-weight:700">${escapeHtml(m.name)} ${low?'<span class="low-badge">LOW</span>':''}</div>
+            <div class="meta">Slots: ${m.slots.join(', ')} • Remaining: <strong>${m.qty}</strong> pills • ${ (sLeft!==null) ? (sLeft.toFixed(2) + ' strips') : '' }</div>
+            <div class="meta">Est ${estDaysLeft(m)} day(s) left • Threshold: ${m.lowThreshold} strip(s)</div>
+          </div>
+        </div>
+      `;
+      const right = document.createElement('div');
+      right.style.display = 'flex'; right.style.flexDirection = 'column'; right.style.alignItems = 'flex-end'; right.style.gap='8px';
+
+      // slot buttons
+      const slotWrap = document.createElement('div');
+      slotWrap.className = 'slot-list';
+      (m.slots || []).forEach(slot => {
+        const btn = document.createElement('button');
+        btn.className = 'slot-btn';
+        const consumed = m.consumedSlots && m.consumedSlots[slot];
+        if (consumed) btn.classList.add('consumed');
+        btn.textContent = consumed ? (slot + ' ✓') : slot;
+        btn.onclick = () => toggleSlot(m.id, slot);
+        btn.setAttribute('aria-pressed', consumed ? 'true' : 'false');
+        slotWrap.appendChild(btn);
+      });
+
+      right.appendChild(slotWrap);
+
+      // actions row (strip counter + edit + delete)
+      const actions = document.createElement('div'); actions.className='small-actions';
+
+      // strip control: label + counter
+      const stripControlWrap = document.createElement('div');
+      stripControlWrap.className = 'strip-control';
+
+      const stripLabel = document.createElement('div');
+      stripLabel.className = 'strip-label';
+      stripLabel.textContent = 'Strips';
+
+      const stripCounter = document.createElement('div');
+      stripCounter.className = 'strip-counter';
+      // decrement button
+      const dec = document.createElement('button');
+      dec.className = 'strip-btn';
+      dec.setAttribute('aria-label', 'Remove strip');
+      dec.textContent = '−';
+      dec.onclick = (ev) => {
+        ev.stopPropagation();
+        decrementStrip(m.id);
+      };
+      // count display
+      const cnt = document.createElement('div');
+      cnt.className = 'strip-count';
+      cnt.textContent = (Number(m.strips) || 0);
+      // increment button
+      const inc = document.createElement('button');
+      inc.className = 'strip-btn';
+      inc.setAttribute('aria-label', 'Add strip');
+      inc.textContent = '+';
+      inc.onclick = (ev) => {
+        ev.stopPropagation();
+        incrementStrip(m.id);
+      };
+
+      stripCounter.appendChild(dec);
+      stripCounter.appendChild(cnt);
+      stripCounter.appendChild(inc);
+
+      stripControlWrap.appendChild(stripLabel);
+      stripControlWrap.appendChild(stripCounter);
+
+      // edit/delete
+      const editBtn = document.createElement('button'); editBtn.className='btn-edit'; editBtn.textContent='Edit';
+      const delBtn = document.createElement('button'); delBtn.className='btn-delete'; delBtn.textContent='Delete';
+
+      editBtn.onclick = () => openEdit(m.id);
+      delBtn.onclick = () => deleteMed(m.id);
+
+      actions.appendChild(stripControlWrap);
+      actions.appendChild(editBtn);
+      actions.appendChild(delBtn);
+      right.appendChild(actions);
+
+      card.appendChild(left); card.appendChild(right);
+      medListEl.appendChild(card);
+    });
+
+    // totals
+    totalMedsEl.textContent = meds.length;
+    totalPillsEl.textContent = meds.reduce((s,m)=>s + (Number(m.qty)||0), 0);
+  }
+
+  // helper
+  function findById(id){ return meds.find(m => m.id === id); }
+  function escapeHtml(s){ return (s||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+
+  // toggle a slot (mark consumed or undo)
+  function toggleSlot(id, slot){
+    const m = findById(id); if (!m) return;
+    m.consumedSlots = m.consumedSlots || {};
+    const was = !!m.consumedSlots[slot];
+    if (!was){
+      if (m.qty <= 0){
+        alert('No pills left for this medicine. Update strips/quantity before consuming.');
+        return;
+      }
+      m.consumedSlots[slot] = true;
+      m.qty = Math.max(0, Number(m.qty) - 1);
+    } else {
+      m.consumedSlots[slot] = false;
+      m.qty = Number(m.qty) + 1;
+    }
+    save(); render();
+  }
+
+  // increment/decrement strips via counter
+  function incrementStrip(id){
+    const m = findById(id); if(!m) return;
+    m.strips = (Number(m.strips) || 0) + 1;
+    m.qty = Math.max(0, Number(m.qty || 0) + Number(m.stripSize || 0));
+    save(); render();
+  }
+  function decrementStrip(id){
+    const m = findById(id); if(!m) return;
+    const current = Number(m.strips) || 0;
+    if (current <= 0) return;
+    // decrement strips and reduce pills by stripSize (never below 0)
+    m.strips = Math.max(0, current - 1);
+    m.qty = Math.max(0, Number(m.qty || 0) - Number(m.stripSize || 0));
+    save(); render();
+  }
+
+  // open edit
+  function openEdit(id){
+    const m = findById(id); if(!m) return;
+    editingId = id;
+    mName.value = m.name;
+    mStrips.value = Math.floor(m.strips || Math.floor((m.qty||0) / (m.stripSize || 10)));
+    mStripSize.value = m.stripSize || 10;
+    mThreshold.value = (typeof m.lowThreshold === 'number') ? m.lowThreshold : 1;
+    // set slot checkboxes
+    const sel = new Set(m.slots || []);
+    slotChoices.forEach(cb => cb.checked = sel.has(cb.value));
+    showModal('Edit Medicine');
+  }
+
+  function deleteMed(id){
+    if (!confirm('Delete this medicine?')) return;
+    meds = meds.filter(m => m.id !== id);
+    save(); render();
+  }
+
+  // modal
+  function showModal(title = 'Add Medicine'){
+    document.getElementById('modalTitle').textContent = title;
+    modal.style.display = 'flex';
+    mName.focus();
+  }
+  function closeModal(){
+    modal.style.display = 'none';
+    medForm.reset();
+    editingId = null;
+    slotChoices.forEach(cb => cb.checked = false);
+    mThreshold.value = 1;
+  }
+
+  // add or save from form
+  medForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = mName.value.trim();
+    const strips = Math.max(0, Math.floor(Number(mStrips.value) || 0));
+    const stripSize = Math.max(1, Math.floor(Number(mStripSize.value) || 1));
+    const threshold = Math.max(0, Math.floor(Number(mThreshold.value) || 1));
+    const selectedSlots = slotChoices.filter(cb => cb.checked).map(cb => cb.value);
+    if (!name) { alert('Name required'); return; }
+    if (!selectedSlots.length){ alert('Select at least one slot'); return; }
+
+    if (editingId){
+      const m = findById(editingId);
+      if (m){
+        m.name = name;
+        m.strips = strips;
+        m.stripSize = stripSize;
+        m.lowThreshold = threshold;
+        // recalc qty from strips (user expects this)
+        m.qty = Math.max(0, Math.floor(strips * stripSize));
+        m.slots = selectedSlots;
+        // normalize consumedSlots to new slot set
+        const newConsumed = {};
+        selectedSlots.forEach(s => newConsumed[s] = !!(m.consumedSlots && m.consumedSlots[s]));
+        m.consumedSlots = newConsumed;
+      }
+    } else {
+      const newMed = {
+        id: uid(),
+        name,
+        strips,
+        stripSize,
+        qty: Math.max(0, Math.floor(strips * stripSize)),
+        slots: selectedSlots,
+        consumedSlots: selectedSlots.reduce((acc,s)=>{ acc[s]=false; return acc; }, {}),
+        lowThreshold: threshold,
+        created: Date.now()
+      };
+      meds.push(newMed);
+    }
+    save(); closeModal(); render();
+  });
+
+  cancelModal.addEventListener('click', () => { closeModal(); });
+
+  // add new
+  addBtn.addEventListener('click', ()=>{
+    editingId = null;
+    medForm.reset();
+    mStrips.value = 0; mStripSize.value = 10; mThreshold.value = 1;
+    slotChoices.forEach(cb => cb.checked = false);
+    slotChoices.forEach(cb => { if (cb.value === 'After Breakfast' || cb.value === 'After Dinner') cb.checked = true; });
+    showModal('Add Medicine');
+  });
+
+  // reset today (text updated)
+  resetTodayBtn.addEventListener('click', ()=>{
+    if (!confirm("Reset all today's consumption marks to 0?")) return;
+    meds.forEach(m => {
+      if (m.consumedSlots) for (const s of Object.keys(m.consumedSlots)) m.consumedSlots[s] = false;
+    });
+    save(); render();
+  });
+
+  // clear all
+  clearAllBtn.addEventListener('click', ()=>{
+    if (!confirm('Delete ALL medicines and data?')) return;
+    meds = []; save(); render();
+  });
+
+  // init
+  loadTheme();
+  load();
+  migrateIfNeeded();
+  ensureDailyReset();
+  render();
+
+  // close modal on backdrop click or Escape
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+  // store date on unload
+  window.addEventListener('beforeunload', () => { localStorage.setItem(DATE_KEY, todayKey()); });
+
+})();
+</script>
+</body>
+</html>
